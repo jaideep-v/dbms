@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skytix - Schedule</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/public/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <%- include('partials/sidebar', { page: 'schedule' }) %>
+    <div class="main-content">
+      <%- include('partials/header', { title: 'Schedule' }) %>
+      <div class="page-content">
+
+        <!-- Search Bar -->
+        <div class="filter-bar" style="gap: 16px;">
+          <div style="flex:1;">
+            <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:4px;">From</label>
+            <select id="filter-from" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;outline:none;" onchange="applyFilters()">
+              <option value="">All Departures</option>
+            </select>
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:4px;">To</label>
+            <select id="filter-to" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;outline:none;" onchange="applyFilters()">
+              <option value="">All Destinations</option>
+            </select>
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:4px;">Departure Date</label>
+            <input type="date" id="filter-date" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;outline:none;" onchange="applyFilters()" />
+          </div>
+          <div style="flex:0.5;">
+            <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:4px;">Class</label>
+            <select style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;outline:none;">
+              <option>Economy</option>
+              <option>Business</option>
+              <option>First Class</option>
+            </select>
+          </div>
+          <div style="padding-top:18px;">
+            <button class="btn btn-gold" onclick="applyFilters()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+          </div>
+        </div>
+
+        <!-- Schedule Layout with sidebar filters -->
+        <div class="schedule-layout">
+          <!-- Left Filter Sidebar -->
+          <div class="filter-sidebar">
+            <h3>Filter</h3>
+
+            <div class="filter-section">
+              <label>Transit</label>
+              <div class="checkbox-group">
+                <label class="checkbox-item">
+                  <input type="checkbox" checked onchange="applyFilters()" class="transit-filter" value="direct" /> Direct
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" checked onchange="applyFilters()" class="transit-filter" value="1-transit" /> 1 Transit
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" checked onchange="applyFilters()" class="transit-filter" value="2-transit" /> 2+ Transits
+                </label>
+              </div>
+            </div>
+
+            <div class="filter-section">
+              <label>Airlines</label>
+              <div class="checkbox-group" id="airline-checkboxes">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <div class="filter-section">
+              <label>Price Range</label>
+              <div class="price-range">
+                <span style="font-size:13px;">Rs.</span>
+                <input type="number" id="price-min" placeholder="0" value="0" onchange="applyFilters()" />
+                <span style="font-size:13px;">-</span>
+                <input type="number" id="price-max" placeholder="1000" value="1000" onchange="applyFilters()" />
+              </div>
+            </div>
+
+            <div class="filter-section">
+              <label>Departure Time</label>
+              <div class="checkbox-group">
+                <label class="checkbox-item"><input type="checkbox" checked /> Morning (6AM-12PM)</label>
+                <label class="checkbox-item"><input type="checkbox" checked /> Afternoon (12PM-6PM)</label>
+                <label class="checkbox-item"><input type="checkbox" checked /> Evening (6PM-12AM)</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Flight List -->
+          <div>
+            <div class="sort-bar">
+              <div class="results-count" id="results-count">Loading flights...</div>
+              <div class="sort-options">
+                <span style="font-size:13px;color:var(--text-secondary);margin-right:8px;">Sort by:</span>
+                <button class="sort-btn active" data-sort="cheapest" onclick="sortFlights('cheapest', this)">Cheapest</button>
+                <button class="sort-btn" data-sort="earliest" onclick="sortFlights('earliest', this)">Earliest</button>
+                <button class="btn btn-gold btn-sm" id="add-flight-btn" style="display:none;" onclick="openAddFlightModal()">+ Add Flight</button>
+              </div>
+            </div>
+
+            <div id="flights-list">
+              <div style="text-align:center;padding:60px;color:var(--text-muted)">Loading flights...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Flight Modal (Admin only) -->
+  <div class="modal-overlay" id="add-flight-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Add New Flight</h2>
+        <button class="modal-close" onclick="closeAddFlightModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="auth-error" id="add-flight-error"></div>
+        <div class="form-group">
+          <label>Flight Number</label>
+          <input type="text" id="new-flight-number" placeholder="e.g. SK-1001" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Departure City</label>
+            <input type="text" id="new-departure" placeholder="e.g. London" />
+          </div>
+          <div class="form-group">
+            <label>Destination City</label>
+            <input type="text" id="new-destination" placeholder="e.g. New York" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Departure Time</label>
+            <input type="datetime-local" id="new-departure-time" />
+          </div>
+          <div class="form-group">
+            <label>Arrival Time</label>
+            <input type="datetime-local" id="new-arrival-time" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Price (Rs.)</label>
+            <input type="number" id="new-price" placeholder="e.g. 350" />
+          </div>
+          <div class="form-group">
+            <label>Airline</label>
+            <select id="new-airline" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;">
+              <option value="">Select airline</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeAddFlightModal()">Cancel</button>
+        <button class="btn btn-gold" onclick="addFlight()">Add Flight</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/public/js/app.js"></script>
+  <script>
+    requireAuth();
+    updateUserDisplay();
+
+    let allFlights = [];
+    let allAirlines = [];
+    let currentSort = 'cheapest';
+
+    // Show add flight button for admin
+    if (getUser().role === 'admin') {
+      document.getElementById('add-flight-btn').style.display = 'inline-flex';
+    }
+
+    async function loadFlights() {
+      try {
+        const [flights, airlines] = await Promise.all([
+          api('/api/flights/'),
+          api('/api/airlines/')
+        ]);
+        allFlights = flights || [];
+        allAirlines = airlines || [];
+
+        // Populate from/to dropdowns
+        const departures = [...new Set(allFlights.map(f => f.departure))];
+        const destinations = [...new Set(allFlights.map(f => f.destination))];
+
+        const fromSelect = document.getElementById('filter-from');
+        departures.forEach(d => fromSelect.innerHTML += `<option value="${d}">${d}</option>`);
+
+        const toSelect = document.getElementById('filter-to');
+        destinations.forEach(d => toSelect.innerHTML += `<option value="${d}">${d}</option>`);
+
+        // Populate airline checkboxes
+        const airlineDiv = document.getElementById('airline-checkboxes');
+        allAirlines.forEach(a => {
+          airlineDiv.innerHTML += `<label class="checkbox-item"><input type="checkbox" checked class="airline-filter" value="${a.airline_name}" onchange="applyFilters()" /> ${a.airline_name}</label>`;
+        });
+
+        // Populate modal airline select
+        const modalAirline = document.getElementById('new-airline');
+        allAirlines.forEach(a => {
+          modalAirline.innerHTML += `<option value="${a.airline_name}">${a.airline_name}</option>`;
+        });
+
+        applyFilters();
+      } catch (err) {
+        console.error('Error loading flights:', err);
+      }
+    }
+
+    function applyFilters() {
+      let filtered = [...allFlights];
+
+      const from = document.getElementById('filter-from').value;
+      const to = document.getElementById('filter-to').value;
+      const date = document.getElementById('filter-date').value;
+      const priceMin = parseFloat(document.getElementById('price-min').value) || 0;
+      const priceMax = parseFloat(document.getElementById('price-max').value) || 99999;
+
+      const selectedAirlines = [...document.querySelectorAll('.airline-filter:checked')].map(c => c.value);
+
+      if (from) filtered = filtered.filter(f => f.departure === from);
+      if (to) filtered = filtered.filter(f => f.destination === to);
+      if (date) filtered = filtered.filter(f => f.departure_time && f.departure_time.startsWith(date));
+      filtered = filtered.filter(f => {
+        const price = parseFloat(f.price) || 0;
+        return price >= priceMin && price <= priceMax;
+      });
+      if (selectedAirlines.length > 0) {
+        filtered = filtered.filter(f => !f.airline_name || selectedAirlines.includes(f.airline_name));
+      }
+
+      sortAndRender(filtered);
+    }
+
+    function sortFlights(type, btn) {
+      currentSort = type;
+      document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      applyFilters();
+    }
+
+    function sortAndRender(flights) {
+      if (currentSort === 'cheapest') {
+        flights.sort((a, b) => (parseFloat(a.price) || 0) - (parseFloat(b.price) || 0));
+      } else {
+        flights.sort((a, b) => new Date(a.departure_time) - new Date(b.departure_time));
+      }
+      renderFlightsList(flights);
+    }
+
+    function renderFlightsList(flights) {
+      const container = document.getElementById('flights-list');
+      document.getElementById('results-count').textContent = `Flight List (${flights.length} results)`;
+
+      if (flights.length === 0) {
+        container.innerHTML = '<div style="text-align:center;padding:60px;color:var(--text-muted)">No flights found matching your criteria</div>';
+        return;
+      }
+
+      let html = '';
+      flights.forEach(f => {
+        const depTime = f.departure_time ? new Date(f.departure_time) : null;
+        const arrTime = f.arrival_time ? new Date(f.arrival_time) : null;
+        const duration = depTime && arrTime ? Math.round((arrTime - depTime) / 3600000) : '--';
+        const durationStr = duration !== '--' ? `${duration}h ${Math.round(((arrTime - depTime) % 3600000) / 60000)}m` : '--';
+        const depTimeStr = depTime ? depTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--';
+        const arrTimeStr = arrTime ? arrTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--';
+
+        const user = getUser();
+        const isAdmin = user.role === 'admin';
+
+        html += `
+          <div class="flight-card">
+            <div class="flight-airline">
+              <div class="flight-airline-logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+              <div>
+                <div class="flight-airline-name">${f.airline_name || 'Airline'}</div>
+                <div class="flight-airline-code">${f.flight_number}</div>
+              </div>
+            </div>
+            <div class="flight-times">
+              <div class="flight-time-block">
+                <div class="flight-time">${depTimeStr}</div>
+                <div class="flight-city">${f.departure}</div>
+              </div>
+              <div class="flight-duration">
+                <div class="flight-duration-text">${durationStr}</div>
+                <div class="flight-duration-line"></div>
+                <div class="flight-duration-type">Direct</div>
+              </div>
+              <div class="flight-time-block">
+                <div class="flight-time">${arrTimeStr}</div>
+                <div class="flight-city">${f.destination}</div>
+              </div>
+            </div>
+            <div class="flight-meta">
+              <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><rect x="6" y="7" width="12" height="14" rx="1"/><path d="M9 7V5a3 3 0 016 0v2"/></svg> 1 Baggage</span>
+              <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> No Meal</span>
+            </div>
+            <div class="flight-price-section">
+              <div class="flight-price">Rs.${parseFloat(f.price).toLocaleString()}<span style="font-size:12px;color:var(--text-muted)">/pax</span></div>
+              <button class="btn-view-detail" onclick="bookFlight('${f.flight_number}')">
+                ${isAdmin ? 'View Detail' : 'Book Now'}
+              </button>
+              ${isAdmin ? `<button class="btn btn-danger btn-sm" style="margin-top:4px;width:100%;" onclick="deleteFlight('${f.flight_number}')">Delete</button>` : ''}
+            </div>
+          </div>`;
+      });
+      container.innerHTML = html;
+    }
+
+    async function bookFlight(flightNumber) {
+      const user = getUser();
+      if (user.role === 'admin') {
+        alert('Flight: ' + flightNumber);
+        return;
+      }
+      if (!confirm('Book flight ' + flightNumber + '?')) return;
+      try {
+        const res = await api('/api/booking/book', {
+          method: 'POST',
+          body: JSON.stringify({
+            customer_username: user.username,
+            flight_number: flightNumber
+          })
+        });
+        if (res.error || res.detail) throw new Error(res.detail || res.error);
+        alert('Flight booked successfully!');
+        window.location.href = '/bookings';
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+
+    async function deleteFlight(flightNumber) {
+      if (!confirm('Delete flight ' + flightNumber + '?')) return;
+      const user = getUser();
+      try {
+        const res = await api(`/api/flights/${flightNumber}?admin_username=${user.username}`, { method: 'DELETE' });
+        if (res.error || res.detail) throw new Error(res.detail || res.error);
+        alert('Flight deleted');
+        loadFlights();
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+
+    function openAddFlightModal() {
+      document.getElementById('add-flight-modal').classList.add('show');
+      document.getElementById('add-flight-error').classList.remove('show');
+    }
+
+    function closeAddFlightModal() {
+      document.getElementById('add-flight-modal').classList.remove('show');
+    }
+
+    async function addFlight() {
+      const errEl = document.getElementById('add-flight-error');
+      errEl.classList.remove('show');
+      const user = getUser();
+      const data = {
+        flight_number: document.getElementById('new-flight-number').value,
+        departure: document.getElementById('new-departure').value,
+        destination: document.getElementById('new-destination').value,
+        departure_time: document.getElementById('new-departure-time').value,
+        arrival_time: document.getElementById('new-arrival-time').value,
+        price: parseFloat(document.getElementById('new-price').value),
+        airline_name: document.getElementById('new-airline').value
+      };
+      if (!data.flight_number || !data.departure || !data.destination) {
+        errEl.textContent = 'Please fill in all required fields';
+        errEl.classList.add('show');
+        return;
+      }
+      try {
+        const res = await api(`/api/flights/?admin_username=${user.username}`, {
+          method: 'POST',
+          body: JSON.stringify(data)
+        });
+        if (res.error || res.detail) throw new Error(res.detail || res.error);
+        alert('Flight added successfully!');
+        closeAddFlightModal();
+        loadFlights();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.add('show');
+      }
+    }
+
+    loadFlights();
+  </script>
+</body>
+</html>

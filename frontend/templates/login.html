@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login – SkyBook</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand"><a href="/"><i class="fas fa-plane"></i> SkyBook</a></div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/search-flights">Flights</a>
+            <a href="/admin-login" class="btn btn-outline">Admin Login</a>
+        </div>
+    </nav>
+
+    <section class="auth-section">
+        <div class="auth-card">
+            <h2><i class="fas fa-sign-in-alt"></i> Customer Login</h2>
+            <div id="login-error" class="alert alert-danger" style="display:none;"></div>
+            <form id="login-form" onsubmit="return handleLogin(event)">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="login-username" required placeholder="Enter username" />
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" required placeholder="Enter password" />
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Login</button>
+            </form>
+            <p class="auth-switch">Don't have an account? <a href="/register">Register here</a></p>
+        </div>
+    </section>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        async function handleLogin(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('login-error');
+            errEl.style.display = 'none';
+            const body = {
+                username: document.getElementById('login-username').value,
+                password: document.getElementById('login-password').value,
+            };
+            try {
+                const res = await fetch('/api/auth/customer/login', {
+                    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Login failed');
+                localStorage.setItem('user', JSON.stringify(data.user));
+                localStorage.setItem('role', 'customer');
+                window.location.href = '/dashboard';
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>

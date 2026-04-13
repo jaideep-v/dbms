@@ -1,0 +1,72 @@
+erDiagram
+    Customer {
+        VARCHAR(50) username PK
+        VARCHAR(255) password
+        VARCHAR(50) first_name
+        VARCHAR(50) last_name
+        VARCHAR(100) email
+        VARCHAR(20) phone_number
+        TEXT address
+    }
+    Administrator {
+        VARCHAR(50) username PK
+        VARCHAR(255) password
+    }
+    Airline {
+        VARCHAR(100) airline_name PK
+        VARCHAR(255) airline_logo_path
+    }
+    Flight {
+        VARCHAR(20) flight_number PK
+        DATETIME departure_time
+        DATETIME arrival_time
+        VARCHAR(100) departure
+        VARCHAR(100) destination
+        DECIMAL(10,2) price
+    }
+    Ticket {
+        INT ticket_id PK
+        VARCHAR(50) status
+    }
+
+    Payment {
+        INT payment_id PK
+        DATETIME payment_date
+    }
+
+    Booked_Flight {
+        INT ticket_id PK, FK
+        VARCHAR(20) flight_number PK, FK
+    }
+
+    Modified {
+        VARCHAR(50) admin_username PK, FK
+        VARCHAR(100) airline_name PK, FK
+        DATETIME modification_time
+    }
+
+    Scheduled {
+        VARCHAR(50) admin_username PK, FK
+        VARCHAR(20) flight_number PK, FK
+        DATETIME schedule_time
+    }
+
+    Is_Belong_To {
+        VARCHAR(100) airline_name PK, FK
+        VARCHAR(20) flight_number PK, FK
+    }
+
+    Customer ||--o{ Payment : makes
+    Ticket ||--o{ Payment : "paid for"
+    
+    Ticket ||--|{ Booked_Flight : contains
+    Flight ||--|{ Booked_Flight : "booked in"
+
+    Administrator ||--|{ Modified : modifies
+    Airline ||--|{ Modified : "modified by"
+
+    Administrator ||--|{ Scheduled : schedules
+    Flight ||--|{ Scheduled : "scheduled by"
+
+    Airline ||--|{ Is_Belong_To : owns
+    Flight ||--|{ Is_Belong_To : "belongs to"

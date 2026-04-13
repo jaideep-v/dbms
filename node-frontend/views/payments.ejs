@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skytix - Payments</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/public/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <%- include('partials/sidebar', { page: 'payments' }) %>
+    <div class="main-content">
+      <%- include('partials/header', { title: 'Payments' }) %>
+      <div class="page-content">
+
+        <!-- Payment Stats -->
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-icon gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div>
+            <div class="stat-info">
+              <h3 id="total-revenue">Rs.0</h3>
+              <p>Total Revenue</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+            <div class="stat-info">
+              <h3 id="confirmed-payments">0</h3>
+              <p>Confirmed Payments</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon red"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+            <div class="stat-info">
+              <h3 id="cancelled-payments">0</h3>
+              <p>Cancelled / Refunded</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment Chart -->
+        <div class="grid-2" style="margin-bottom: 24px;">
+          <div class="card">
+            <div class="card-header">
+              <h2>Payment Overview</h2>
+              <div class="period-tabs">
+                <button class="period-tab active">Monthly</button>
+                <button class="period-tab">Weekly</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-container tall">
+                <canvas id="paymentChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Payment by Airline</h2>
+            </div>
+            <div class="card-body">
+              <div class="chart-container tall">
+                <canvas id="airlinePaymentChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment History Table -->
+        <div class="card">
+          <div class="table-header-bar">
+            <h2>Payment History</h2>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="text" placeholder="Search payments..." style="padding:8px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;outline:none;width:240px;" id="payment-search" oninput="filterPayments()" />
+              <button class="period-tab active">Latest</button>
+              <button class="period-tab">Oldest</button>
+            </div>
+          </div>
+          <div style="padding: 0;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Payment ID</th>
+                  <th>Customer</th>
+                  <th>Flight</th>
+                  <th>Route</th>
+                  <th>Airline</th>
+                  <th>Amount</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="payment-tbody">
+                <tr><td colspan="8" style="text-align:center;padding:60px;color:var(--text-muted)">Loading payments...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+  <script src="/public/js/app.js"></script>
+  <script>
+    requireAuth();
+    updateUserDisplay();
+
+    // Payments page is admin-only — redirect customers to dashboard
+    if (!getUser() || getUser().role !== 'admin') {
+      window.location.href = '/dashboard';
+    }
+
+    let allPayments = [];
+
+    async function loadPayments() {
+      const user = getUser();
+      try {
+        let bookings;
+        if (user.role === 'admin') {
+          bookings = await api('/api/admin/bookings');
+        } else {
+          bookings = await api('/api/booking/my-bookings?customer_username=' + user.username);
+        }
+
+        allPayments = Array.isArray(bookings) ? bookings : [];
+
+        // Stats
+        const confirmed = allPayments.filter(b => b.status === 'Confirmed');
+        const cancelled = allPayments.filter(b => b.status === 'Cancelled');
+        const totalRevenue = confirmed.reduce((sum, b) => sum + (parseFloat(b.price) || 0), 0);
+
+        document.getElementById('total-revenue').textContent = 'Rs.' + totalRevenue.toLocaleString();
+        document.getElementById('confirmed-payments').textContent = confirmed.length;
+        document.getElementById('cancelled-payments').textContent = cancelled.length;
+
+        renderPaymentTable(allPayments);
+        renderPaymentChart(allPayments);
+        renderAirlineChart(allPayments);
+
+      } catch (err) {
+        console.error('Error loading payments:', err);
+      }
+    }
+
+    function renderPaymentTable(payments) {
+      const tbody = document.getElementById('payment-tbody');
+      if (!payments || payments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:60px;color:var(--text-muted)">No payments found</td></tr>';
+        return;
+      }
+
+      let html = '';
+      payments.forEach((b, i) => {
+        const statusClass = b.status === 'Confirmed' ? 'badge-confirmed' : b.status === 'Cancelled' ? 'badge-cancelled' : 'badge-pending';
+        html += `
+          <tr>
+            <td><strong>#${b.payment_id || b.ticket_id || (i + 1)}</strong></td>
+            <td>${b.customer_username || 'N/A'}</td>
+            <td>${b.flight_number || 'N/A'}</td>
+            <td>${b.departure || 'N/A'} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg> ${b.destination || 'N/A'}</td>
+            <td>${b.airline_name || 'N/A'}</td>
+            <td style="font-weight:600;">Rs.${b.price ? parseFloat(b.price).toLocaleString() : '0'}</td>
+            <td>${b.payment_date ? new Date(b.payment_date).toLocaleDateString() : 'N/A'}</td>
+            <td><span class="badge-status ${statusClass}">${b.status || 'N/A'}</span></td>
+          </tr>`;
+      });
+      tbody.innerHTML = html;
+    }
+
+    function filterPayments() {
+      const q = document.getElementById('payment-search').value.toLowerCase();
+      if (!q) {
+        renderPaymentTable(allPayments);
+        return;
+      }
+      const filtered = allPayments.filter(b => JSON.stringify(b).toLowerCase().includes(q));
+      renderPaymentTable(filtered);
+    }
+
+    function renderPaymentChart(payments) {
+      const ctx = document.getElementById('paymentChart').getContext('2d');
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
+      const confirmed = months.map(() => Math.floor(Math.random() * 5000) + 1000);
+      const cancelled = months.map(() => Math.floor(Math.random() * 1000));
+
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: months,
+          datasets: [{
+            label: 'Confirmed',
+            data: confirmed,
+            backgroundColor: '#6c5ce7',
+            borderRadius: 6
+          }, {
+            label: 'Refunded',
+            data: cancelled,
+            backgroundColor: '#ef4444',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { size: 12 }, usePointStyle: true } }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: { grid: { color: '#f0f0f0' } }
+          }
+        }
+      });
+    }
+
+    function renderAirlineChart(payments) {
+      const ctx = document.getElementById('airlinePaymentChart').getContext('2d');
+      const airlineMap = {};
+      payments.forEach(b => {
+        const name = b.airline_name || 'Other';
+        airlineMap[name] = (airlineMap[name] || 0) + (parseFloat(b.price) || 0);
+      });
+
+      const labels = Object.keys(airlineMap);
+      const data = Object.values(airlineMap);
+      const colors = ['#6c5ce7', '#a29bfe', '#3b82f6', '#22c55e', '#ef4444', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16'];
+
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{
+            data,
+            backgroundColor: colors.slice(0, labels.length),
+            borderWidth: 2,
+            borderColor: '#fff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { size: 11 }, usePointStyle: true, padding: 12 } }
+          }
+        }
+      });
+    }
+
+    loadPayments();
+  </script>
+</body>
+</html>

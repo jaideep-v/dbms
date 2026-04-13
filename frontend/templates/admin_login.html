@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Login – SkyBook</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand"><a href="/"><i class="fas fa-plane"></i> SkyBook</a></div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/login" class="btn btn-outline">Customer Login</a>
+        </div>
+    </nav>
+
+    <section class="auth-section">
+        <div class="auth-card">
+            <h2><i class="fas fa-user-shield"></i> Administrator Login</h2>
+            <div id="admin-error" class="alert alert-danger" style="display:none;"></div>
+            <form onsubmit="return handleAdminLogin(event)">
+                <div class="form-group">
+                    <label>Admin Username</label>
+                    <input type="text" id="admin-username" required placeholder="Enter admin username" />
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="admin-password" required placeholder="Enter password" />
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Login as Admin</button>
+            </form>
+        </div>
+    </section>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('admin-error');
+            errEl.style.display = 'none';
+            const body = {
+                username: document.getElementById('admin-username').value,
+                password: document.getElementById('admin-password').value,
+            };
+            try {
+                const res = await fetch('/api/auth/admin/login', {
+                    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Login failed');
+                localStorage.setItem('admin', JSON.stringify(data.user));
+                localStorage.setItem('role', 'admin');
+                window.location.href = '/admin-panel';
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>

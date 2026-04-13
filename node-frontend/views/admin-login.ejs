@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skytix - Admin Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; min-height: 100vh; background: #f0eef6; display: flex; align-items: center; justify-content: center; }
+
+    .login-wrapper {
+      display: flex;
+      width: 900px;
+      min-height: 480px;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(100, 80, 200, 0.15);
+      background: #fff;
+    }
+
+    .login-left {
+      flex: 1;
+      padding: 48px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+    }
+
+    .login-left::before {
+      content: '';
+      position: absolute;
+      top: -20px;
+      left: -20px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #1a1a2e;
+    }
+
+    .login-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #1a1a2e;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .login-subtitle {
+      font-size: 13px;
+      color: #999;
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .auth-error {
+      background: #fef2f2;
+      color: #ef4444;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .auth-error.show { display: block; }
+
+    .input-group {
+      position: relative;
+      margin-bottom: 18px;
+    }
+
+    .input-group .input-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #b0b0b0;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 14px 14px 14px 44px;
+      border: 1.5px solid #e8e8ef;
+      border-radius: 12px;
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      background: #f8f8fc;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-group input:focus {
+      border-color: #1a1a2e;
+      box-shadow: 0 0 0 3px rgba(26, 26, 46, 0.1);
+      background: #fff;
+    }
+
+    .input-group input::placeholder { color: #b0b0b0; }
+
+    .btn-login {
+      width: auto;
+      margin: 8px auto 0;
+      padding: 12px 48px;
+      background: linear-gradient(135deg, #1a1a2e 0%, #2d2d4a 100%);
+      color: #fff;
+      border: none;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: block;
+    }
+
+    .btn-login:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(26, 26, 46, 0.35);
+    }
+
+    .btn-login:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .auth-links {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 13px;
+      color: #999;
+    }
+
+    .auth-links a {
+      color: #6c5ce7;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .auth-links a:hover { text-decoration: underline; }
+
+    .login-right {
+      flex: 1;
+      background: linear-gradient(135deg, #1a1a2e 0%, #2d2d4a 50%, #3d3d5c 100%);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .login-right::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(201,168,76,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 30%, rgba(201,168,76,0.06) 0%, transparent 50%);
+    }
+
+    .deco-circle { position: absolute; border-radius: 50%; }
+    .deco-circle-1 { width: 100px; height: 100px; background: rgba(201,168,76,0.1); top: -30px; right: -30px; }
+    .deco-circle-2 { width: 70px; height: 70px; background: rgba(201,168,76,0.08); bottom: -20px; right: 40px; }
+    .deco-circle-3 { width: 50px; height: 50px; background: rgba(201,168,76,0.12); bottom: 80px; left: -15px; }
+
+    .illustration-box {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 40px;
+    }
+
+    .illustration-frame {
+      width: 260px;
+      height: 300px;
+      background: rgba(201,168,76,0.1);
+      border-radius: 20px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(201,168,76,0.2);
+      position: relative;
+    }
+
+    .illustration-frame svg { color: #c9a84c; opacity: 0.9; }
+
+    .float-badge {
+      position: absolute;
+      bottom: -16px;
+      left: -16px;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #c9a84c, #b8962e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(201, 168, 76, 0.4);
+    }
+
+    .float-badge svg { color: #fff; }
+
+    @media (max-width: 768px) {
+      .login-wrapper { flex-direction: column; width: 95%; min-height: auto; }
+      .login-right { min-height: 200px; }
+      .login-left::before { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="login-left">
+      <h1 class="login-title">ADMIN LOGIN</h1>
+      <p class="login-subtitle">Access the Skytix admin control panel</p>
+
+      <div class="auth-error" id="login-error"></div>
+
+      <form id="admin-login-form" onsubmit="handleAdminLogin(event)">
+        <div class="input-group">
+          <span class="input-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <input type="text" id="username" placeholder="Admin Username" required />
+        </div>
+        <div class="input-group">
+          <span class="input-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </span>
+          <input type="password" id="password" placeholder="Password" required />
+        </div>
+        <button type="submit" class="btn-login" id="login-btn">Login Now</button>
+      </form>
+
+      <div class="auth-links">
+        <a href="/login">Customer Login</a>
+      </div>
+    </div>
+
+    <div class="login-right">
+      <div class="deco-circle deco-circle-1"></div>
+      <div class="deco-circle deco-circle-2"></div>
+      <div class="deco-circle deco-circle-3"></div>
+      <div class="illustration-box">
+        <div class="illustration-frame">
+          <svg width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <div class="float-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/public/js/app.js"></script>
+  <script>
+    if (getUser() && getUser().role === 'admin') {
+      window.location.href = '/dashboard';
+    }
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('login-error');
+      errEl.classList.remove('show');
+      const btn = document.getElementById('login-btn');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      try {
+        const res = await api('/api/auth/admin/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value
+          })
+        });
+        if (res.error || res.detail) {
+          throw new Error(res.detail || res.error || 'Login failed');
+        }
+        localStorage.setItem('user', JSON.stringify({
+          username: document.getElementById('username').value,
+          role: 'admin',
+          ...res
+        }));
+        window.location.href = '/dashboard';
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.add('show');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Login Now';
+    }
+  </script>
+</body>
+</html>

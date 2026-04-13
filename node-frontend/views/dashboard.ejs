@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skytix - Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/public/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <%- include('partials/sidebar', { page: 'dashboard' }) %>
+    <div class="main-content">
+      <%- include('partials/header', { title: 'Dashboard' }) %>
+      <div class="page-content">
+
+        <!-- ==================== CUSTOMER DASHBOARD ==================== -->
+        <div id="customer-view" style="display:none;">
+
+          <!-- Welcome Banner -->
+          <div class="card" style="margin-bottom:24px; background:linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%); color:#fff;">
+            <div class="card-body" style="padding:32px; display:flex; align-items:center; justify-content:space-between;">
+              <div>
+                <h2 style="font-size:24px; font-weight:700; margin-bottom:8px;">Welcome back, <span id="cust-welcome-name">User</span>!</h2>
+                <p style="color:rgba(255,255,255,0.7); font-size:14px;">Ready to plan your next trip? Search for flights and book your journey.</p>
+                <a href="/schedule" class="btn btn-gold" style="margin-top:16px;">Search Flights</a>
+              </div>
+              <div style="font-size:64px; opacity:0.15;">
+                <svg width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Customer Stats -->
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-icon blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+              <div class="stat-info">
+                <h3 id="cust-total-bookings">0</h3>
+                <p>Total Bookings</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <div class="stat-info">
+                <h3 id="cust-active">0</h3>
+                <p>Active Bookings</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon red"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+              <div class="stat-info">
+                <h3 id="cust-cancelled">0</h3>
+                <p>Cancelled</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="grid-3" style="margin-bottom:24px;">
+            <a href="/schedule" class="card" style="transition:transform 0.2s;cursor:pointer;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform='none'">
+              <div class="card-body" style="text-align:center;padding:28px;">
+                <div style="width:48px;height:48px;border-radius:12px;background:var(--gold-bg);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </div>
+                <h3 style="font-size:15px;font-weight:600;">Search Flights</h3>
+                <p style="font-size:13px;color:var(--text-secondary);margin-top:4px;">Find and book flights</p>
+              </div>
+            </a>
+            <a href="/bookings" class="card" style="transition:transform 0.2s;cursor:pointer;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform='none'">
+              <div class="card-body" style="text-align:center;padding:28px;">
+                <div style="width:48px;height:48px;border-radius:12px;background:#eff6ff;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </div>
+                <h3 style="font-size:15px;font-weight:600;">My Bookings</h3>
+                <p style="font-size:13px;color:var(--text-secondary);margin-top:4px;">View & manage bookings</p>
+              </div>
+            </a>
+            <a href="/flight-tracking" class="card" style="transition:transform 0.2s;cursor:pointer;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform='none'">
+              <div class="card-body" style="text-align:center;padding:28px;">
+                <div style="width:48px;height:48px;border-radius:12px;background:#f0fdf4;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                </div>
+                <h3 style="font-size:15px;font-weight:600;">Track Flights</h3>
+                <p style="font-size:13px;color:var(--text-secondary);margin-top:4px;">Live flight tracking</p>
+              </div>
+            </a>
+          </div>
+
+          <!-- Recent Bookings -->
+          <div class="card">
+            <div class="card-header">
+              <h2>My Recent Bookings</h2>
+              <a href="/bookings" class="btn btn-outline btn-sm">View All</a>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Flight</th>
+                    <th>Route</th>
+                    <th>Airline</th>
+                    <th>Date</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="cust-bookings-tbody">
+                  <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted)">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== ADMIN DASHBOARD ==================== -->
+        <div id="admin-view" style="display:none;">
+
+          <!-- Admin Stats Row -->
+          <div class="stats-row" id="stats-row">
+            <div class="stat-card">
+              <div class="stat-icon blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+              <div class="stat-info">
+                <h3 id="stat-active">--</h3>
+                <p>Active Bookings</p>
+              </div>
+              <span class="stat-change up"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l-8 8h5v8h6v-8h5z"/></svg> 2.5%</span>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon red"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+              <div class="stat-info">
+                <h3 id="stat-cancelled">--</h3>
+                <p>Cancelled Bookings</p>
+              </div>
+              <span class="stat-change down"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l8-8h-5V4H9v8H4z"/></svg> 1.5%</span>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <div class="stat-info">
+                <h3 id="stat-flights">--</h3>
+                <p>Total Flights</p>
+              </div>
+              <span class="stat-change up"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l-8 8h5v8h6v-8h5z"/></svg> 3.4%</span>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div>
+              <div class="stat-info">
+                <h3 id="stat-customers">--</h3>
+                <p>Total Customers</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-header"><h2>Ticket Sales</h2><div class="period-tabs"><button class="period-tab active">Last 6 Months</button></div></div>
+              <div class="card-body">
+                <div style="font-size:28px;font-weight:700;margin-bottom:4px;" id="total-tickets">--</div>
+                <div style="font-size:13px;color:var(--text-secondary);">Tickets Sold</div>
+                <div class="chart-container" style="margin-top:12px;"><canvas id="ticketSalesChart"></canvas></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h2>Revenue Growth</h2><div class="period-tabs"><button class="period-tab active">Last 6 Months</button></div></div>
+              <div class="card-body">
+                <div class="chart-container"><canvas id="revenueChart"></canvas></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h2>Customer Growth</h2></div>
+              <div class="card-body">
+                <div class="donut-wrapper"><div class="donut-center"><canvas id="customerChart"></canvas><div class="donut-label"><div class="value">25%</div><div class="sublabel">From Last Month</div></div></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Routes + Schedule -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header"><h2>Top Flight Routes</h2></div>
+              <div class="card-body" id="flight-routes-list"><div style="text-align:center;padding:40px;color:var(--text-muted);">Loading...</div></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h2>Flights Schedule</h2></div>
+              <div class="card-body"><div class="chart-container tall"><canvas id="scheduleChart"></canvas></div></div>
+            </div>
+          </div>
+
+          <!-- Payment History + Activity -->
+          <div class="grid-3">
+            <div class="card" style="grid-column:span 2;">
+              <div class="card-header">
+                <h2>Payment History</h2>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <input type="text" placeholder="Search name, airline, etc" style="padding:6px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;outline:none;width:200px;" id="payment-search" oninput="filterPayments()" />
+                </div>
+              </div>
+              <div class="card-body" style="padding:0;">
+                <table class="data-table">
+                  <thead><tr><th>Name</th><th>Flight</th><th>Date</th><th>Route</th><th>Airline</th><th>Amount</th><th>Status</th></tr></thead>
+                  <tbody id="payment-tbody"><tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted);">Loading...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h2>Recent Activity</h2></div>
+              <div class="card-body"><div class="activity-list" id="activity-list"><div style="text-align:center;padding:20px;color:var(--text-muted);">Loading...</div></div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+  <script src="/public/js/app.js"></script>
+  <script>
+    requireAuth();
+    updateUserDisplay();
+
+    let allPayments = [];
+
+    async function loadDashboard() {
+      const user = getUser();
+      if (user.role === 'admin') {
+        document.getElementById('admin-view').style.display = 'block';
+        await loadAdminDashboard();
+      } else {
+        document.getElementById('customer-view').style.display = 'block';
+        await loadCustomerDashboard();
+      }
+    }
+
+    async function loadCustomerDashboard() {
+      const user = getUser();
+      const displayName = user.first_name || user.username;
+      document.getElementById('cust-welcome-name').textContent = displayName;
+
+      try {
+        const bookings = await api('/api/booking/my-bookings?customer_username=' + user.username);
+        const list = Array.isArray(bookings) ? bookings : [];
+
+        const active = list.filter(b => b.status === 'Confirmed').length;
+        const cancelled = list.filter(b => b.status === 'Cancelled').length;
+
+        document.getElementById('cust-total-bookings').textContent = list.length;
+        document.getElementById('cust-active').textContent = active;
+        document.getElementById('cust-cancelled').textContent = cancelled;
+
+        const tbody = document.getElementById('cust-bookings-tbody');
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted)">No bookings yet. <a href="/schedule" style="color:var(--gold);font-weight:600;">Search flights</a> to get started!</td></tr>';
+          return;
+        }
+        let html = '';
+        list.slice(0, 5).forEach(b => {
+          const statusClass = b.status === 'Confirmed' ? 'badge-confirmed' : 'badge-cancelled';
+          html += `<tr>
+            <td><strong>${b.flight_number || 'N/A'}</strong></td>
+            <td>${b.departure || 'N/A'} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg> ${b.destination || 'N/A'}</td>
+            <td>${b.airline_name || 'N/A'}</td>
+            <td>${b.payment_date ? new Date(b.payment_date).toLocaleDateString() : 'N/A'}</td>
+            <td>Rs.${b.price ? parseFloat(b.price).toLocaleString() : '0'}</td>
+            <td><span class="badge-status ${statusClass}">${b.status}</span></td>
+          </tr>`;
+        });
+        tbody.innerHTML = html;
+      } catch (err) {
+        console.error('Customer dashboard error:', err);
+      }
+    }
+
+    async function loadAdminDashboard() {
+      try {
+        const [stats, bookings, flights] = await Promise.all([
+          api('/api/admin/dashboard'),
+          api('/api/admin/bookings'),
+          api('/api/flights/')
+        ]);
+
+        document.getElementById('stat-active').textContent = stats.active_bookings || 0;
+        document.getElementById('stat-cancelled').textContent = stats.cancelled_bookings || 0;
+        document.getElementById('stat-flights').textContent = stats.total_flights || 0;
+        document.getElementById('stat-customers').textContent = stats.total_customers || 0;
+        document.getElementById('total-tickets').textContent = (stats.total_tickets || 0).toLocaleString();
+
+        renderTicketSalesChart(stats.total_tickets || 0);
+        renderRevenueChart();
+        renderCustomerChart();
+        renderScheduleChart();
+        renderFlightRoutes(flights);
+        renderPaymentHistory(bookings);
+        renderRecentActivity(bookings);
+      } catch (err) {
+        console.error('Admin dashboard error:', err);
+      }
+    }
+
+    function renderTicketSalesChart(total) {
+      const ctx = document.getElementById('ticketSalesChart').getContext('2d');
+      const b = Math.max(Math.floor(total / 6), 1);
+      new Chart(ctx, { type:'line', data:{ labels:['Jan','Feb','Mar','Apr','May','Jun'], datasets:[{ data:[b*2,b*3,b*2.5,b*4,b*3.5,b*5], borderColor:'#6c5ce7', backgroundColor:'rgba(108,92,231,0.1)', fill:true, tension:0.4, pointRadius:0, borderWidth:2 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false}}, y:{grid:{color:'#f0f0f0'}} } } });
+    }
+
+    function renderRevenueChart() {
+      const ctx = document.getElementById('revenueChart').getContext('2d');
+      new Chart(ctx, { type:'line', data:{ labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'], datasets:[{ label:'Income', data:[100,150,120,180,200,170,220,250], borderColor:'#6c5ce7', tension:0.4, pointRadius:3, pointBackgroundColor:'#6c5ce7', borderWidth:2 },{ label:'Expenses', data:[80,90,100,95,110,105,115,120], borderColor:'#9ca3af', tension:0.4, pointRadius:3, borderDash:[5,5], borderWidth:2 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false}}, y:{grid:{color:'#f0f0f0'}} } } });
+    }
+
+    function renderCustomerChart() {
+      const ctx = document.getElementById('customerChart').getContext('2d');
+      new Chart(ctx, { type:'doughnut', data:{ labels:['Current','Previous'], datasets:[{ data:[75,25], backgroundColor:['#6c5ce7','#e5e7eb'], borderWidth:0, cutout:'78%' }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},tooltip:{enabled:false}} } });
+    }
+
+    function renderScheduleChart() {
+      const ctx = document.getElementById('scheduleChart').getContext('2d');
+      const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'];
+      new Chart(ctx, { type:'bar', data:{ labels:m, datasets:[{ label:'Domestic', data:m.map(()=>Math.floor(Math.random()*200)+50), backgroundColor:'#6c5ce7', borderRadius:4 },{ label:'International', data:m.map(()=>Math.floor(Math.random()*150)+30), backgroundColor:'#4a3dc7', borderRadius:4 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false}}, y:{grid:{color:'#f0f0f0'}} } } });
+    }
+
+    function renderFlightRoutes(flights) {
+      const c = document.getElementById('flight-routes-list');
+      if (!flights||!flights.length) { c.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-muted)">No flights</div>'; return; }
+      const max = Math.max(...flights.map(f=>parseFloat(f.price)||0));
+      let h='';
+      flights.slice(0,5).forEach(f => { const p=parseFloat(f.price)||0; const pct=max>0?(p/max*100):50;
+        h+=`<div class="route-item"><div class="route-name">${f.departure} - ${f.destination}</div><div class="route-bar-wrapper"><div class="route-badge">Rs.${p.toLocaleString()}</div><div class="route-bar"><div class="route-bar-fill" style="width:${pct}%"></div></div><div class="route-value">${(p*10).toLocaleString()} km</div></div></div>`;
+      });
+      c.innerHTML=h;
+    }
+
+    function renderPaymentHistory(bookings) {
+      const tbody = document.getElementById('payment-tbody');
+      if (!Array.isArray(bookings)||!bookings.length) { tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted)">No bookings</td></tr>'; return; }
+      allPayments = bookings;
+      renderPaymentRows(bookings);
+    }
+
+    function renderPaymentRows(bookings) {
+      const tbody = document.getElementById('payment-tbody');
+      let h='';
+      bookings.forEach(b => {
+        const sc = b.status==='Confirmed'?'badge-confirmed':b.status==='Cancelled'?'badge-cancelled':'badge-pending';
+        h+=`<tr><td>${b.customer_username||'N/A'}</td><td><strong>${b.flight_number||'N/A'}</strong></td><td>${b.payment_date?new Date(b.payment_date).toLocaleDateString():'N/A'}</td><td>${b.departure&&b.destination?b.departure+'-'+b.destination:'N/A'}</td><td>${b.airline_name||'N/A'}</td><td>Rs.${b.price?parseFloat(b.price).toLocaleString():'0'}</td><td><span class="badge-status ${sc}">${b.status||'N/A'}</span></td></tr>`;
+      });
+      tbody.innerHTML=h;
+    }
+
+    function filterPayments() {
+      const q = document.getElementById('payment-search').value.toLowerCase();
+      renderPaymentRows(q ? allPayments.filter(b=>JSON.stringify(b).toLowerCase().includes(q)) : allPayments);
+    }
+
+    function renderRecentActivity(bookings) {
+      const c = document.getElementById('activity-list');
+      if (!Array.isArray(bookings)||!bookings.length) { c.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-muted)">No activity</div>'; return; }
+      let h='<div class="activity-date">Today</div>';
+      bookings.slice(0,6).forEach(b => {
+        const dot = b.status==='Confirmed'?'green':b.status==='Cancelled'?'red':'orange';
+        const act = b.status==='Confirmed'?'confirmed booking':b.status==='Cancelled'?'cancelled booking':'pending';
+        h+=`<div class="activity-item"><div class="activity-dot ${dot}"></div><div><div class="activity-text"><strong>${b.customer_username||'Customer'}</strong> ${act} for <strong>${b.flight_number||'N/A'}</strong> ${b.departure&&b.destination?'('+b.departure+'-'+b.destination+')':''}</div><div class="activity-time">${b.payment_date?new Date(b.payment_date).toLocaleTimeString():''}</div></div></div>`;
+      });
+      c.innerHTML=h;
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

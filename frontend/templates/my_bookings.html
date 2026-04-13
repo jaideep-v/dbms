@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Bookings – SkyBook</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand"><a href="/"><i class="fas fa-plane"></i> SkyBook</a></div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/search-flights">Flights</a>
+            <a href="/dashboard">Dashboard</a>
+            <a href="#" class="btn btn-danger" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <section class="page-section">
+        <h1><i class="fas fa-ticket-alt"></i> My Bookings</h1>
+        <div id="bookings-list">Loading...</div>
+    </section>
+
+    <footer class="footer"><p>&copy; 2026 SkyBook. All rights reserved.</p></footer>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) window.location.href = '/login';
+
+        (async () => {
+            const res = await fetch(`/api/booking/my-bookings?customer_username=${user.username}`);
+            const bookings = await res.json();
+            const container = document.getElementById('bookings-list');
+
+            if (bookings.length === 0) {
+                container.innerHTML = '<p class="empty-state">You have no bookings yet. <a href="/search-flights">Book a flight!</a></p>';
+                return;
+            }
+
+            container.innerHTML = `
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Ticket ID</th><th>Flight</th><th>Airline</th><th>From</th><th>To</th>
+                        <th>Departure</th><th>Arrival</th><th>Price</th><th>Booked On</th><th>Status</th><th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${bookings.map(b => `<tr>
+                        <td>#${b.ticket_id}</td>
+                        <td>${b.flight_number}</td>
+                        <td>${b.airline_name || 'N/A'}</td>
+                        <td>${b.departure}</td>
+                        <td>${b.destination}</td>
+                        <td>${b.departure_time}</td>
+                        <td>${b.arrival_time}</td>
+                        <td>$${b.price.toFixed(2)}</td>
+                        <td>${b.payment_date}</td>
+                        <td><span class="badge ${b.status === 'Confirmed' ? 'badge-success' : 'badge-danger'}">${b.status}</span></td>
+                        <td>${b.status === 'Confirmed' ? `<button class="btn btn-danger btn-sm" onclick="cancelBooking(${b.ticket_id})">Cancel</button>` : '-'}</td>
+                    </tr>`).join('')}
+                </tbody>
+            </table>`;
+        })();
+
+        async function cancelBooking(ticketId) {
+            if (!confirm('Are you sure you want to cancel this booking?')) return;
+            const res = await fetch(`/api/booking/cancel/${ticketId}?customer_username=${user.username}`, { method: 'PUT' });
+            const data = await res.json();
+            alert(data.message);
+            location.reload();
+        }
+    </script>
+</body>
+</html>

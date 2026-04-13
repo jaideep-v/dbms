@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard – SkyBook</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand"><a href="/"><i class="fas fa-plane"></i> SkyBook</a></div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/search-flights">Search Flights</a>
+            <a href="/my-bookings">My Bookings</a>
+            <a href="#" class="btn btn-danger" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <section class="dashboard">
+        <div class="dashboard-header">
+            <h1><i class="fas fa-tachometer-alt"></i> Welcome, <span id="dash-name"></span>!</h1>
+            <p>Manage your flights and bookings from here.</p>
+        </div>
+
+        <!-- User Info Card -->
+        <div class="card-grid">
+            <div class="info-card">
+                <h3><i class="fas fa-user"></i> Profile Information</h3>
+                <div class="info-rows" id="profile-info"></div>
+            </div>
+
+            <div class="info-card">
+                <h3><i class="fas fa-ticket-alt"></i> Quick Actions</h3>
+                <div class="quick-actions">
+                    <a href="/search-flights" class="action-btn"><i class="fas fa-search"></i> Search Flights</a>
+                    <a href="/my-bookings" class="action-btn"><i class="fas fa-list"></i> My Bookings</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Bookings -->
+        <div class="section-card">
+            <h3><i class="fas fa-clock"></i> Recent Bookings</h3>
+            <div id="recent-bookings">Loading...</div>
+        </div>
+    </section>
+
+    <footer class="footer"><p>&copy; 2026 SkyBook. All rights reserved.</p></footer>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) window.location.href = '/login';
+
+        document.getElementById('dash-name').textContent = user.first_name;
+        document.getElementById('profile-info').innerHTML = `
+            <div class="info-row"><span>Username:</span><span>${user.username}</span></div>
+            <div class="info-row"><span>Name:</span><span>${user.first_name} ${user.last_name}</span></div>
+            <div class="info-row"><span>Email:</span><span>${user.email}</span></div>
+            <div class="info-row"><span>Phone:</span><span>${user.phone_number}</span></div>
+            <div class="info-row"><span>Address:</span><span>${user.address}</span></div>
+        `;
+
+        // Load recent bookings
+        (async () => {
+            try {
+                const res = await fetch(`/api/booking/my-bookings?customer_username=${user.username}`);
+                const bookings = await res.json();
+                const container = document.getElementById('recent-bookings');
+                if (bookings.length === 0) {
+                    container.innerHTML = '<p class="empty-state">No bookings yet. <a href="/search-flights">Search flights</a> to get started!</p>';
+                    return;
+                }
+                const recent = bookings.slice(0, 5);
+                container.innerHTML = `
+                <table class="data-table">
+                    <thead><tr><th>Ticket</th><th>Flight</th><th>From</th><th>To</th><th>Airline</th><th>Status</th></tr></thead>
+                    <tbody>
+                        ${recent.map(b => `<tr>
+                            <td>#${b.ticket_id}</td>
+                            <td>${b.flight_number}</td>
+                            <td>${b.departure}</td>
+                            <td>${b.destination}</td>
+                            <td>${b.airline_name || 'N/A'}</td>
+                            <td><span class="badge ${b.status === 'Confirmed' ? 'badge-success' : 'badge-danger'}">${b.status}</span></td>
+                        </tr>`).join('')}
+                    </tbody>
+                </table>`;
+            } catch { document.getElementById('recent-bookings').innerHTML = '<p>Failed to load bookings.</p>'; }
+        })();
+    </script>
+</body>
+</html>

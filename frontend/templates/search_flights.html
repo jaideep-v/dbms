@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Search Flights – SkyBook</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand"><a href="/"><i class="fas fa-plane"></i> SkyBook</a></div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/search-flights" class="active">Flights</a>
+            <a href="#" class="btn btn-outline" id="nav-login-btn" onclick="window.location='/login'">Login</a>
+            <a href="#" class="btn btn-danger" id="nav-logout-btn" style="display:none;" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <section class="page-section">
+        <h1><i class="fas fa-search"></i> Search Flights</h1>
+
+        <div class="search-filters">
+            <div class="filter-row">
+                <div class="form-group">
+                    <label>From</label>
+                    <input type="text" id="s-from" placeholder="Departure city" />
+                </div>
+                <div class="form-group">
+                    <label>To</label>
+                    <input type="text" id="s-to" placeholder="Destination city" />
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="s-date" />
+                </div>
+                <button class="btn btn-primary" onclick="searchFlights()">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </div>
+        </div>
+
+        <div id="flights-results">
+            <p class="empty-state">Enter search criteria or click Search to view all flights.</p>
+        </div>
+    </section>
+
+    <!-- Booking Modal -->
+    <div id="book-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <h2><i class="fas fa-ticket-alt"></i> Confirm Booking</h2>
+            <div id="modal-flight-info"></div>
+            <div id="modal-error" class="alert alert-danger" style="display:none;"></div>
+            <div id="modal-success" class="alert alert-success" style="display:none;"></div>
+            <button class="btn btn-primary btn-block" id="confirm-book-btn" onclick="confirmBooking()">Confirm & Pay</button>
+        </div>
+    </div>
+
+    <footer class="footer"><p>&copy; 2026 SkyBook. All rights reserved.</p></footer>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        updateNav();
+        // Read URL params
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('departure')) document.getElementById('s-from').value = params.get('departure');
+        if (params.get('destination')) document.getElementById('s-to').value = params.get('destination');
+        if (params.get('date')) document.getElementById('s-date').value = params.get('date');
+        if (params.get('departure') || params.get('destination') || params.get('date')) searchFlights();
+
+        let selectedFlight = null;
+
+        async function searchFlights() {
+            const from = document.getElementById('s-from').value;
+            const to   = document.getElementById('s-to').value;
+            const date = document.getElementById('s-date').value;
+            let url = '/api/flights/?';
+            if (from) url += `departure=${encodeURIComponent(from)}&`;
+            if (to)   url += `destination=${encodeURIComponent(to)}&`;
+            if (date) url += `date=${encodeURIComponent(date)}&`;
+
+            const res = await fetch(url);
+            const flights = await res.json();
+            const container = document.getElementById('flights-results');
+
+            if (flights.length === 0) {
+                container.innerHTML = '<p class="empty-state">No flights found matching your criteria.</p>';
+                return;
+            }
+
+            container.innerHTML = `
+            <div class="flights-grid">
+                ${flights.map(f => `
+                <div class="flight-card">
+                    <div class="flight-card-header">
+                        <span class="flight-number">${f.flight_number}</span>
+                        <span class="airline-tag">${f.airline_name || 'N/A'}</span>
+                    </div>
+                    <div class="flight-route">
+                        <div class="route-point">
+                            <span class="city">${f.departure}</span>
+                            <span class="time">${formatDateTime(f.departure_time)}</span>
+                        </div>
+                        <div class="route-line"><i class="fas fa-plane"></i></div>
+                        <div class="route-point">
+                            <span class="city">${f.destination}</span>
+                            <span class="time">${formatDateTime(f.arrival_time)}</span>
+                        </div>
+                    </div>
+                    <div class="flight-card-footer">
+                        <span class="price">$${parseFloat(f.price).toFixed(2)}</span>
+                        <button class="btn btn-primary btn-sm" onclick='openBookModal(${JSON.stringify(f)})'>
+                            <i class="fas fa-ticket-alt"></i> Book Now
+                        </button>
+                    </div>
+                </div>`).join('')}
+            </div>`;
+        }
+
+        function formatDateTime(dt) {
+            if (!dt) return '';
+            const d = new Date(dt);
+            return d.toLocaleDateString('en-US', {month:'short', day:'numeric'}) + ' ' +
+                   d.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
+        }
+
+        function openBookModal(flight) {
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (!user) { window.location.href = '/login'; return; }
+            selectedFlight = flight;
+            document.getElementById('modal-error').style.display = 'none';
+            document.getElementById('modal-success').style.display = 'none';
+            document.getElementById('confirm-book-btn').disabled = false;
+            document.getElementById('modal-flight-info').innerHTML = `
+                <div class="modal-info">
+                    <div class="info-row"><span>Flight:</span><span>${flight.flight_number}</span></div>
+                    <div class="info-row"><span>Airline:</span><span>${flight.airline_name || 'N/A'}</span></div>
+                    <div class="info-row"><span>From:</span><span>${flight.departure}</span></div>
+                    <div class="info-row"><span>To:</span><span>${flight.destination}</span></div>
+                    <div class="info-row"><span>Departure:</span><span>${formatDateTime(flight.departure_time)}</span></div>
+                    <div class="info-row"><span>Arrival:</span><span>${formatDateTime(flight.arrival_time)}</span></div>
+                    <div class="info-row price-row"><span>Price:</span><span>$${parseFloat(flight.price).toFixed(2)}</span></div>
+                </div>`;
+            document.getElementById('book-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('book-modal').style.display = 'none';
+        }
+
+        async function confirmBooking() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            const errEl = document.getElementById('modal-error');
+            const sucEl = document.getElementById('modal-success');
+            errEl.style.display = 'none';
+            try {
+                const res = await fetch('/api/booking/book', {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ customer_username: user.username, flight_number: selectedFlight.flight_number })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Booking failed');
+                sucEl.textContent = `Booked! Ticket #${data.ticket_id}. Redirecting...`;
+                sucEl.style.display = 'block';
+                document.getElementById('confirm-book-btn').disabled = true;
+                setTimeout(() => window.location.href = '/my-bookings', 2000);
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>

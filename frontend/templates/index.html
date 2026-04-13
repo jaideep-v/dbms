@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SkyBook – Flight Booking System</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-brand"><i class="fas fa-plane"></i> SkyBook</div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/search-flights">Flights</a>
+            <a href="/login" class="btn btn-outline" id="nav-login-btn">Login</a>
+            <a href="/register" class="btn btn-primary" id="nav-register-btn">Register</a>
+            <a href="#" class="btn btn-outline" id="nav-dashboard-btn" style="display:none;">Dashboard</a>
+            <a href="#" class="btn btn-danger" id="nav-logout-btn" style="display:none;">Logout</a>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <h1>Explore the World with <span class="highlight">SkyBook</span></h1>
+            <p>Find and book the best flights at unbeatable prices. Your journey starts here.</p>
+            <div class="hero-search">
+                <div class="search-box">
+                    <div class="search-field">
+                        <label><i class="fas fa-plane-departure"></i> From</label>
+                        <input type="text" id="hero-from" placeholder="Departure city" />
+                    </div>
+                    <div class="search-field">
+                        <label><i class="fas fa-plane-arrival"></i> To</label>
+                        <input type="text" id="hero-to" placeholder="Destination city" />
+                    </div>
+                    <div class="search-field">
+                        <label><i class="fas fa-calendar"></i> Date</label>
+                        <input type="date" id="hero-date" />
+                    </div>
+                    <button class="btn btn-primary btn-lg" onclick="heroSearch()">
+                        <i class="fas fa-search"></i> Search Flights
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="features">
+        <h2>Why Choose SkyBook?</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <i class="fas fa-dollar-sign"></i>
+                <h3>Best Prices</h3>
+                <p>Compare prices from multiple airlines and get the best deals for your trip.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-shield-alt"></i>
+                <h3>Secure Booking</h3>
+                <p>Your personal information and payments are always safe and encrypted.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-headset"></i>
+                <h3>24/7 Support</h3>
+                <p>Our support team is available around the clock to assist you.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-bolt"></i>
+                <h3>Instant Confirmation</h3>
+                <p>Get your booking confirmed instantly with e-ticket delivered to you.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>&copy; 2026 SkyBook Flight Booking System. All rights reserved.</p>
+    </footer>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        updateNav();
+        function heroSearch() {
+            const from = document.getElementById('hero-from').value;
+            const to   = document.getElementById('hero-to').value;
+            const date = document.getElementById('hero-date').value;
+            let url = '/search-flights?';
+            if (from) url += `departure=${encodeURIComponent(from)}&`;
+            if (to)   url += `destination=${encodeURIComponent(to)}&`;
+            if (date) url += `date=${encodeURIComponent(date)}&`;
+            window.location.href = url;
+        }
+    </script>
+</body>
+</html>

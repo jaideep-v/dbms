@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Panel – SkyBook</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+    <nav class="navbar navbar-admin">
+        <div class="nav-brand"><a href="/admin-panel"><i class="fas fa-plane"></i> SkyBook Admin</a></div>
+        <div class="nav-links">
+            <a href="/">View Site</a>
+            <span id="admin-name-display"></span>
+            <a href="#" class="btn btn-danger" onclick="adminLogout()">Logout</a>
+        </div>
+    </nav>
+
+    <div class="admin-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <a class="sidebar-link active" onclick="showTab('dashboard')"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a class="sidebar-link" onclick="showTab('flights')"><i class="fas fa-plane"></i> Flights</a>
+            <a class="sidebar-link" onclick="showTab('airlines')"><i class="fas fa-building"></i> Airlines</a>
+            <a class="sidebar-link" onclick="showTab('customers')"><i class="fas fa-users"></i> Customers</a>
+            <a class="sidebar-link" onclick="showTab('bookings')"><i class="fas fa-ticket-alt"></i> Bookings</a>
+            <a class="sidebar-link" onclick="showTab('schedule-log')"><i class="fas fa-calendar-check"></i> Schedule Log</a>
+            <a class="sidebar-link" onclick="showTab('modification-log')"><i class="fas fa-history"></i> Modification Log</a>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+
+            <!-- Dashboard Tab -->
+            <div id="tab-dashboard" class="tab-content active">
+                <h2>Dashboard Overview</h2>
+                <div class="stats-grid" id="stats-grid">Loading...</div>
+            </div>
+
+            <!-- Flights Tab -->
+            <div id="tab-flights" class="tab-content">
+                <div class="tab-header">
+                    <h2>Manage Flights</h2>
+                    <button class="btn btn-primary" onclick="showAddFlight()"><i class="fas fa-plus"></i> Add Flight</button>
+                </div>
+                <!-- Add/Edit Flight Form -->
+                <div id="flight-form-container" class="form-card" style="display:none;">
+                    <h3 id="flight-form-title">Add New Flight</h3>
+                    <div id="flight-form-error" class="alert alert-danger" style="display:none;"></div>
+                    <form onsubmit="return saveFlight(event)">
+                        <div class="form-row">
+                            <div class="form-group"><label>Flight Number</label><input type="text" id="fl-number" required /></div>
+                            <div class="form-group"><label>Airline</label><select id="fl-airline" required></select></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label>From</label><input type="text" id="fl-from" required /></div>
+                            <div class="form-group"><label>To</label><input type="text" id="fl-to" required /></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Departure</label><input type="datetime-local" id="fl-depart" required /></div>
+                            <div class="form-group"><label>Arrival</label><input type="datetime-local" id="fl-arrive" required /></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Price ($)</label><input type="number" step="0.01" id="fl-price" required /></div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Save Flight</button>
+                            <button type="button" class="btn btn-outline" onclick="hideFlightForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+                <div id="flights-table">Loading...</div>
+            </div>
+
+            <!-- Airlines Tab -->
+            <div id="tab-airlines" class="tab-content">
+                <div class="tab-header">
+                    <h2>Manage Airlines</h2>
+                    <button class="btn btn-primary" onclick="showAddAirline()"><i class="fas fa-plus"></i> Add Airline</button>
+                </div>
+                <div id="airline-form-container" class="form-card" style="display:none;">
+                    <h3 id="airline-form-title">Add New Airline</h3>
+                    <div id="airline-form-error" class="alert alert-danger" style="display:none;"></div>
+                    <form onsubmit="return saveAirline(event)">
+                        <div class="form-group"><label>Airline Name</label><input type="text" id="al-name" required /></div>
+                        <div class="form-group"><label>Logo URL (optional)</label><input type="text" id="al-logo" /></div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Save Airline</button>
+                            <button type="button" class="btn btn-outline" onclick="hideAirlineForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+                <div id="airlines-table">Loading...</div>
+            </div>
+
+            <!-- Customers Tab -->
+            <div id="tab-customers" class="tab-content">
+                <h2>Registered Customers</h2>
+                <div id="customers-table">Loading...</div>
+            </div>
+
+            <!-- Bookings Tab -->
+            <div id="tab-bookings" class="tab-content">
+                <h2>All Bookings</h2>
+                <div id="all-bookings-table">Loading...</div>
+            </div>
+
+            <!-- Schedule Log Tab -->
+            <div id="tab-schedule-log" class="tab-content">
+                <h2>Flight Schedule Log</h2>
+                <div id="schedule-table">Loading...</div>
+            </div>
+
+            <!-- Modification Log Tab -->
+            <div id="tab-modification-log" class="tab-content">
+                <h2>Airline Modification Log</h2>
+                <div id="modification-table">Loading...</div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        const admin = JSON.parse(localStorage.getItem('admin'));
+        if (!admin) window.location.href = '/admin-login';
+        document.getElementById('admin-name-display').textContent = `Admin: ${admin.username}`;
+
+        let editingFlight = null;
+
+        function showTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            event.target.closest('.sidebar-link').classList.add('active');
+            loadTabData(tab);
+        }
+
+        function loadTabData(tab) {
+            if (tab === 'dashboard') loadDashboard();
+            else if (tab === 'flights') loadFlights();
+            else if (tab === 'airlines') loadAirlines();
+            else if (tab === 'customers') loadCustomers();
+            else if (tab === 'bookings') loadAllBookings();
+            else if (tab === 'schedule-log') loadScheduleLog();
+            else if (tab === 'modification-log') loadModificationLog();
+        }
+
+        // ── Dashboard ───────────────────────────────────────────────
+        async function loadDashboard() {
+            const res = await fetch('/api/admin/dashboard');
+            const d = await res.json();
+            document.getElementById('stats-grid').innerHTML = `
+                <div class="stat-card stat-blue"><i class="fas fa-users"></i><div><h3>${d.total_customers}</h3><p>Customers</p></div></div>
+                <div class="stat-card stat-green"><i class="fas fa-plane"></i><div><h3>${d.total_flights}</h3><p>Flights</p></div></div>
+                <div class="stat-card stat-purple"><i class="fas fa-building"></i><div><h3>${d.total_airlines}</h3><p>Airlines</p></div></div>
+                <div class="stat-card stat-orange"><i class="fas fa-ticket-alt"></i><div><h3>${d.total_tickets}</h3><p>Total Tickets</p></div></div>
+                <div class="stat-card stat-teal"><i class="fas fa-check-circle"></i><div><h3>${d.active_bookings}</h3><p>Active Bookings</p></div></div>
+                <div class="stat-card stat-red"><i class="fas fa-times-circle"></i><div><h3>${d.cancelled_bookings}</h3><p>Cancelled</p></div></div>
+            `;
+        }
+        loadDashboard();
+
+        // ── Flights ─────────────────────────────────────────────────
+        async function loadFlights() {
+            const res = await fetch('/api/flights/');
+            const flights = await res.json();
+            document.getElementById('flights-table').innerHTML = flights.length === 0
+                ? '<p class="empty-state">No flights found.</p>'
+                : `<table class="data-table"><thead><tr>
+                    <th>Flight #</th><th>Airline</th><th>From</th><th>To</th><th>Departure</th><th>Arrival</th><th>Price</th><th>Actions</th>
+                   </tr></thead><tbody>
+                    ${flights.map(f => `<tr>
+                        <td>${f.flight_number}</td><td>${f.airline_name || 'N/A'}</td><td>${f.departure}</td><td>${f.destination}</td>
+                        <td>${f.departure_time}</td><td>${f.arrival_time}</td><td>$${parseFloat(f.price).toFixed(2)}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline" onclick='editFlight(${JSON.stringify(f)})'><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteFlight('${f.flight_number}')"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`).join('')}
+                   </tbody></table>`;
+        }
+
+        function showAddFlight() {
+            editingFlight = null;
+            document.getElementById('flight-form-title').textContent = 'Add New Flight';
+            document.getElementById('fl-number').value = '';
+            document.getElementById('fl-number').disabled = false;
+            document.getElementById('fl-from').value = '';
+            document.getElementById('fl-to').value = '';
+            document.getElementById('fl-depart').value = '';
+            document.getElementById('fl-arrive').value = '';
+            document.getElementById('fl-price').value = '';
+            loadAirlineDropdown();
+            document.getElementById('flight-form-container').style.display = 'block';
+        }
+
+        function editFlight(f) {
+            editingFlight = f.flight_number;
+            document.getElementById('flight-form-title').textContent = 'Edit Flight';
+            document.getElementById('fl-number').value = f.flight_number;
+            document.getElementById('fl-number').disabled = true;
+            document.getElementById('fl-from').value = f.departure;
+            document.getElementById('fl-to').value = f.destination;
+            document.getElementById('fl-depart').value = f.departure_time ? f.departure_time.replace(' ', 'T').slice(0,16) : '';
+            document.getElementById('fl-arrive').value = f.arrival_time ? f.arrival_time.replace(' ', 'T').slice(0,16) : '';
+            document.getElementById('fl-price').value = f.price;
+            loadAirlineDropdown(f.airline_name);
+            document.getElementById('flight-form-container').style.display = 'block';
+        }
+
+        function hideFlightForm() { document.getElementById('flight-form-container').style.display = 'none'; }
+
+        async function loadAirlineDropdown(selected) {
+            const res = await fetch('/api/airlines/');
+            const airlines = await res.json();
+            const sel = document.getElementById('fl-airline');
+            sel.innerHTML = airlines.map(a =>
+                `<option value="${a.airline_name}" ${a.airline_name === selected ? 'selected' : ''}>${a.airline_name}</option>`
+            ).join('');
+        }
+
+        async function saveFlight(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('flight-form-error');
+            errEl.style.display = 'none';
+            try {
+                if (editingFlight) {
+                    const body = {
+                        departure_time: document.getElementById('fl-depart').value.replace('T', ' ') + ':00',
+                        arrival_time: document.getElementById('fl-arrive').value.replace('T', ' ') + ':00',
+                        departure: document.getElementById('fl-from').value,
+                        destination: document.getElementById('fl-to').value,
+                        price: parseFloat(document.getElementById('fl-price').value),
+                    };
+                    const res = await fetch(`/api/flights/${editingFlight}?admin_username=${admin.username}`, {
+                        method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+                    });
+                    if (!res.ok) { const d = await res.json(); throw new Error(d.detail); }
+                } else {
+                    const body = {
+                        flight_number: document.getElementById('fl-number').value,
+                        departure_time: document.getElementById('fl-depart').value.replace('T', ' ') + ':00',
+                        arrival_time: document.getElementById('fl-arrive').value.replace('T', ' ') + ':00',
+                        departure: document.getElementById('fl-from').value,
+                        destination: document.getElementById('fl-to').value,
+                        price: parseFloat(document.getElementById('fl-price').value),
+                        airline_name: document.getElementById('fl-airline').value,
+                    };
+                    const res = await fetch(`/api/flights/?admin_username=${admin.username}`, {
+                        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+                    });
+                    if (!res.ok) { const d = await res.json(); throw new Error(d.detail); }
+                }
+                hideFlightForm();
+                loadFlights();
+            } catch (err) { errEl.textContent = err.message; errEl.style.display = 'block'; }
+        }
+
+        async function deleteFlight(fn) {
+            if (!confirm(`Delete flight ${fn}?`)) return;
+            await fetch(`/api/flights/${fn}?admin_username=${admin.username}`, { method: 'DELETE' });
+            loadFlights();
+        }
+
+        // ── Airlines ────────────────────────────────────────────────
+        async function loadAirlines() {
+            const res = await fetch('/api/airlines/');
+            const airlines = await res.json();
+            document.getElementById('airlines-table').innerHTML = airlines.length === 0
+                ? '<p class="empty-state">No airlines found.</p>'
+                : `<table class="data-table"><thead><tr><th>Name</th><th>Logo</th><th>Actions</th></tr></thead><tbody>
+                    ${airlines.map(a => `<tr>
+                        <td>${a.airline_name}</td>
+                        <td>${a.airline_logo_path ? `<img src="${a.airline_logo_path}" class="airline-logo-sm" />` : 'N/A'}</td>
+                        <td><button class="btn btn-sm btn-danger" onclick="deleteAirline('${a.airline_name}')"><i class="fas fa-trash"></i></button></td>
+                    </tr>`).join('')}
+                   </tbody></table>`;
+        }
+
+        function showAddAirline() {
+            document.getElementById('al-name').value = '';
+            document.getElementById('al-logo').value = '';
+            document.getElementById('airline-form-container').style.display = 'block';
+        }
+        function hideAirlineForm() { document.getElementById('airline-form-container').style.display = 'none'; }
+
+        async function saveAirline(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('airline-form-error');
+            errEl.style.display = 'none';
+            try {
+                const body = {
+                    airline_name: document.getElementById('al-name').value,
+                    airline_logo_path: document.getElementById('al-logo').value || null,
+                };
+                const res = await fetch(`/api/airlines/?admin_username=${admin.username}`, {
+                    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+                });
+                if (!res.ok) { const d = await res.json(); throw new Error(d.detail); }
+                hideAirlineForm();
+                loadAirlines();
+            } catch (err) { errEl.textContent = err.message; errEl.style.display = 'block'; }
+        }
+
+        async function deleteAirline(name) {
+            if (!confirm(`Delete airline ${name}?`)) return;
+            await fetch(`/api/airlines/${encodeURIComponent(name)}?admin_username=${admin.username}`, { method: 'DELETE' });
+            loadAirlines();
+        }
+
+        // ── Customers ───────────────────────────────────────────────
+        async function loadCustomers() {
+            const res = await fetch('/api/admin/customers');
+            const customers = await res.json();
+            document.getElementById('customers-table').innerHTML = customers.length === 0
+                ? '<p class="empty-state">No customers yet.</p>'
+                : `<table class="data-table"><thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Phone</th><th>Address</th></tr></thead><tbody>
+                    ${customers.map(c => `<tr><td>${c.username}</td><td>${c.first_name} ${c.last_name}</td><td>${c.email}</td><td>${c.phone_number}</td><td>${c.address}</td></tr>`).join('')}
+                   </tbody></table>`;
+        }
+
+        // ── All Bookings ────────────────────────────────────────────
+        async function loadAllBookings() {
+            const res = await fetch('/api/admin/bookings');
+            const bookings = await res.json();
+            document.getElementById('all-bookings-table').innerHTML = bookings.length === 0
+                ? '<p class="empty-state">No bookings yet.</p>'
+                : `<table class="data-table"><thead><tr>
+                    <th>Ticket</th><th>Customer</th><th>Flight</th><th>Airline</th><th>From</th><th>To</th><th>Price</th><th>Status</th><th>Date</th>
+                   </tr></thead><tbody>
+                    ${bookings.map(b => `<tr>
+                        <td>#${b.ticket_id}</td><td>${b.customer_username}</td><td>${b.flight_number}</td>
+                        <td>${b.airline_name || 'N/A'}</td><td>${b.departure}</td><td>${b.destination}</td>
+                        <td>$${b.price.toFixed(2)}</td>
+                        <td><span class="badge ${b.status==='Confirmed'?'badge-success':'badge-danger'}">${b.status}</span></td>
+                        <td>${b.payment_date}</td>
+                    </tr>`).join('')}
+                   </tbody></table>`;
+        }
+
+        // ── Schedule Log ────────────────────────────────────────────
+        async function loadScheduleLog() {
+            const res = await fetch('/api/admin/scheduled');
+            const rows = await res.json();
+            document.getElementById('schedule-table').innerHTML = rows.length === 0
+                ? '<p class="empty-state">No records.</p>'
+                : `<table class="data-table"><thead><tr><th>Admin</th><th>Flight</th><th>From</th><th>To</th><th>Departure</th><th>Scheduled At</th></tr></thead><tbody>
+                    ${rows.map(r => `<tr><td>${r.admin_username}</td><td>${r.flight_number}</td><td>${r.departure}</td><td>${r.destination}</td><td>${r.departure_time}</td><td>${r.schedule_time}</td></tr>`).join('')}
+                   </tbody></table>`;
+        }
+
+        // ── Modification Log ────────────────────────────────────────
+        async function loadModificationLog() {
+            const res = await fetch('/api/admin/modifications');
+            const rows = await res.json();
+            document.getElementById('modification-table').innerHTML = rows.length === 0
+                ? '<p class="empty-state">No records.</p>'
+                : `<table class="data-table"><thead><tr><th>Admin</th><th>Airline</th><th>Modified At</th></tr></thead><tbody>
+                    ${rows.map(r => `<tr><td>${r.admin_username}</td><td>${r.airline_name}</td><td>${r.modification_time}</td></tr>`).join('')}
+                   </tbody></table>`;
+        }
+
+        function adminLogout() {
+            localStorage.removeItem('admin');
+            localStorage.removeItem('role');
+            window.location.href = '/admin-login';
+        }
+    </script>
+</body>
+</html>
